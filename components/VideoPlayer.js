@@ -60,8 +60,12 @@ const VideoPlayer = () => {
 	useEffect(() => {
 		if (mediaStore.type === MediaType.Video && mediaStore.shouldStop) {
 			rootStore.set({ didPlayerCloseManually: false });
+			mediaStore.set({
+				shouldStop: false,
+				isPlaying: false,
+				uri: null
+			});
 			closeFullscreen();
-			mediaStore.set({ shouldStop: false });
 		}
 	}, [ mediaStore.shouldStop ]);
 
@@ -92,15 +96,24 @@ const VideoPlayer = () => {
 			resizeMode='contain'
 			useNativeControls
 			onReadyForDisplay={openFullscreen}
-			onPlaybackStatusUpdate={({ isPlaying, positionMillis, didJustFinish }) => {
+			onPlaybackStatusUpdate={({ isPlaying, positionMillis = 0, didJustFinish }) => {
+				const positionTicks = msToTicks(positionMillis);
+
 				if (didJustFinish) {
 					rootStore.set({ didPlayerCloseManually: false });
+					mediaStore.set({
+						isFinished: true,
+						isPlaying: false,
+						positionTicks,
+						uri: null
+					});
 					closeFullscreen();
 					return;
 				}
 				mediaStore.set({
-					isPlaying: isPlaying,
-					positionTicks: msToTicks(positionMillis)
+					isPlaying: !!isPlaying,
+					isFinished: false,
+					positionTicks
 				});
 			}}
 			onFullscreenUpdate={({ fullscreenUpdate }) => {
